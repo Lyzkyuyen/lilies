@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Lily<3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,200;14..32,300&display=swap">
+<style>
+  /* Real Helvetica if installed or placed in fonts/, otherwise the fallbacks below */
+  @font-face { font-family: HelvL; src: local("Helvetica Light"), local("Helvetica-Light"), local("HelveticaNeue-Light"), url("fonts/Helvetica-Light.ttf"); }
+
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+
+  /* pointer-events: none keeps click-to-replay working through the text */
+  #message { position: fixed; left: 2.6vw; top: 52vh; width: 32.5vw; pointer-events: none; }
+  h1 { margin: 0 0 7vh; font: 200 2.6vw/1.3 Inter, "Segoe UI", sans-serif; letter-spacing: -.01em; white-space: nowrap;
+       color: #f9c3d2; text-shadow: 0 0 18px rgba(243,154,178,.35); }
+  p { margin: 0; font: 300 max(13px, 1.15vw)/1.65 HelvL, Inter, Arial, sans-serif; color: #e9e4de; }
+
+  .word { display: inline-block; opacity: 0; }
+
+  @media (max-aspect-ratio: 1/1) {
+    #message { left: 6vw; right: 6vw; width: auto; top: auto; bottom: 3vh; text-align: center; }
+    h1 { margin-bottom: 1.5vh; font-size: 6.2vw; font-weight: 300; }
+  }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+
+<div id="message">
+  <h1 aria-label="Merry Christmas, Sharlie:)">Merry Christmas, Sharlie:)</h1>
+  <p>I hope all the joy, love, and good things find their way to you. You deserve it all and I hope 2027 brings you that. This Christmas, It's us, You and I and we'll celebrateeee. You're the bestest ever and the most gorgeous. Merry Christmas, babyyyy. Santa brought me as a gift for ya:pꨄ</p>
+</div>
+
+<script>
+(() => {
+  // wrap each word in a span so it can fade in on its own
+  function split(el) {
+    const words = el.textContent.trim().split(/\s+/);
+    el.textContent = '';
+    return words.map((w, i) => {
+      const span = document.createElement('span');
+      span.className = 'word';
+      span.textContent = w;
+      el.append(span, i < words.length - 1 ? ' ' : '');
+      return span;
+    });
+  }
+  const title = split(document.querySelector('#message h1'));
+  const body = split(document.querySelector('#message p'));
+  // step = delay between words, duration = how long each word takes (seconds)
+  const fade = (words, t, step, duration) => words.forEach((el, i) => {
+    const k = Math.max(0, Math.min(1, (t - i * step) / duration));
+    el.style.opacity = k * k * (3 - 2 * k); // gentle ease in and out
+  });
+
+  // t = seconds since the bouquet finished blooming (negative while it's still opening)
+  window.revealMessage = (t) => {
+    fade(title, t, 0.8, 1.8);
+    fade(body, t - 3, 0.06, 0.8); // starts as the heading is settling
+  };
+})();
+</script>
+<script>
+// Layered kraft paper wrap, painted into the bouquet's scene so it turns into ASCII too.
+// back = true draws the tall sheets that sit behind the flowers.
+window.drawWrap = (g, T, sway, back) => {
+  const x = Math.max(0, Math.min(1, (T - 2.6) / 1.8));
+  if (!x) return;
+  const p = 1 - Math.pow(1 - x, 3);
+
+  const line = (colour, width, draw) => {
+    g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); draw(); g.stroke();
+  };
+  // first item is the start; pairs are straight lines, fours are curves
+  const sheet = (cmds, light, dark) => {
+    g.beginPath();
+    cmds.forEach((c, i) => {
+      if (!i) g.moveTo(...sway(c[0], c[1]));
+      else if (c.length === 2) g.lineTo(...sway(c[0], c[1]));
+      else g.quadraticCurveTo(...sway(c[0], c[1]), ...sway(c[2], c[3]));
+    });
+    g.closePath();
+    const grad = g.createLinearGradient(200, 450, 700, 1000);
+    grad.addColorStop(0, light);
+    grad.addColorStop(1, dark);
+    g.fillStyle = grad;
+    g.fill();
+    g.strokeStyle = 'rgba(226,184,122,0.55)'; // lit edge of the paper
+    g.lineWidth = 4;
+    g.stroke();
+  };
+
+  g.save();
+  g.globalAlpha = p;
+  g.translate(500, 950);
+  g.scale((1.35 - 0.35 * p) * 0.85, 0.88); // last numbers = wrap width, height
+  g.translate(-500, -950);
+  g.lineJoin = g.lineCap = 'round';
+
+  if (back) {
+    sheet([[470,950], [280,830,190,570], [170,360], [330,460], [520,680,540,950]], '#a67c46', '#6e4e28');
+    sheet([[530,950], [720,830,810,590], [830,400], [670,480], [480,700,460,950]], '#a67c46', '#654622');
+  } else {
+    // gathered paper below the ribbon
+    sheet([[465,945], [535,945], [645,1065], [575,1045], [545,1095], [500,1060], [450,1095], [420,1045], [355,1070]], '#d3a766', '#8f6535');
+    sheet([[555,950], [715,870,825,630], [710,680], [600,720,420,860], [455,950]], '#cfa262', '#94693a');
+    sheet([[445,950], [285,875,175,640], [300,680], [420,730,590,870], [545,950]], '#e3bb7a', '#a4753f');
+    sheet([[445,950], [240,770], [450,870,765,750], [555,950]], '#eac88c', '#b08148'); // folded front
+    for (const [cx, cy] of [[230,675], [350,800], [660,790], [770,675]]) {
+      line('rgba(80,50,20,0.55)', 7, () => {
+        g.moveTo(...sway(500, 945));
+        g.quadraticCurveTo((500 + cx) / 2, cy + 110, ...sway(cx, cy));
+      });
+    }
+
+    // cream ribbon: band, long tails, bow loops, knot
+    const cream = '#fbeec6';
+    g.translate(sway(500, 950)[0] - 500, 0);
+    line(cream, 30, () => { g.moveTo(445, 945); g.quadraticCurveTo(500, 965, 555, 945); });
+    for (const s of [-1, 1]) {
+      line(cream, 22, () => { g.moveTo(500, 960); g.bezierCurveTo(500 + s * 55, 990, 500 + s * 20, 1040, 500 + s * 75, 1095); });
+      g.beginPath();
+      g.moveTo(500, 955);
+      g.bezierCurveTo(500 + s * 60, 880, 500 + s * 150, 905, 500 + s * 130, 955);
+      g.bezierCurveTo(500 + s * 115, 1000, 500 + s * 45, 985, 500, 955);
+      g.fillStyle = cream;
+      g.fill();
+      line('#b8945a', 9, () => { g.moveTo(500 + s * 18, 955); g.quadraticCurveTo(500 + s * 65, 945, 500 + s * 105, 950); });
+    }
+    g.fillStyle = '#fff6da';
+    g.beginPath(); g.arc(500, 955, 22, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+};
+</script>
+<script src="bouquet.js"></script>
+</body>
+</html>
