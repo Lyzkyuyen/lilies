@@ -58,8 +58,9 @@
 
   // t = seconds since the bouquet finished blooming (negative while it's still opening)
   window.revealMessage = (t) => {
-    fade(title, t, 0.8, 1.8);
-    fade(body, t - 3, 0.06, 0.8); // starts as the heading is settling
+    const step = 0.06, duration = 0.8; // same speed for pink and white
+    fade(title, t, step, duration);
+    fade(body, t - title.length * step, step, duration); // white carries straight on from pink
   };
 })();
 </script>
