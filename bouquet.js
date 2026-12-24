@@ -531,6 +531,31 @@ octx.setTransform(sx, 0, 0, sx / aspect, (cols - WORLD_W * sx) / 2 + shift, (row
     }
   }
 
+  // ---------- snow ----------
+  // Positions are fractions of the window, so resizing doesn't disturb the flakes.
+  const FLAKES = Array.from({ length: 300 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 0.5 + Math.random() * 0.8,          // dot radius in px
+    phase: Math.random() * Math.PI * 2,    // so they don't all drift together
+  }));
+
+  function drawSnow(now) {
+    const w = window.innerWidth, h = window.innerHeight, s = now / 1000;
+    const count = Math.min(FLAKES.length, Math.round((w * h) / 20000)); // fewer on phones
+    sctx.fillStyle = '#fff';
+    for (let i = 0; i < count; i++) {
+      const f = FLAKES[i];
+      const fall = 12 + f.r * 12;            // px per second; bigger dots fall a bit faster
+      const x = f.x * w + Math.sin(s * 0.6 + f.phase) * 12;
+      const y = ((f.y * (h + 10) + s * fall) % (h + 10)) - 5;
+      sctx.globalAlpha = 0.35 + f.r * 0.3;
+      sctx.beginPath();
+      sctx.arc(x, y, f.r, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.globalAlpha = 1;
+  }
+
   // ---------- loop ----------
   const S = buildScene();
   const BLOOM_END = Math.max(...S.buds.filter(b => b.maxOpen === 1).map(b => b.openAt)) + OPEN_DUR;
@@ -544,12 +569,13 @@ octx.setTransform(sx, 0, 0, sx / aspect, (cols - WORLD_W * sx) / 2 + shift, (row
     last = now;
     T = (now - t0) / 1000;
     render(S, PALETTES[palette]);
+    drawSnow(now);
     window.revealMessage(T - BLOOM_END);
   }
 
   const replay = () => { t0 = performance.now(); };
   window.addEventListener('resize', resize);
-  screen.addEventListener('click', replay);
+  screen.addEventListener('click', () => location.reload());
   window.addEventListener('keydown', (e) => {
     if (e.key === ' ' || e.key === 'r') replay();
     if (e.key === 'p' || e.key === 'c') { palette = (palette + 1) % PALETTES.length; replay(); }
